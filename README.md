@@ -78,7 +78,7 @@ y comprueba el entorno con `python -m pip check`.
 
 ### Notas para GPUs sin bfloat16 (Turing y anteriores, CC < 8.0)
 
-- Usar **float16**; el código elige el `dtype` según la GPU (`pick_dtype()` en `common.py`).
+- En `config.yaml` fijamos `dtype: float16` para la RTX 2060. Usa `dtype=cfg["dtype"]` tanto en Transformers como en vLLM. El módulo 0 comprueba la compatibilidad sin cambiar la configuración.
 - FlashAttention y FlashInfer requieren CC ≥ 8.0: vLLM cae a backends de atención más lentos
   (Triton / FlexAttention). Para la escala de la demo no importa.
 - Con 6 GB y el escritorio de Windows ocupando ~1 GB, usar en vLLM `gpu_memory_utilization` ≈ 0.70,
@@ -90,7 +90,7 @@ y comprueba el entorno con `python -m pip check`.
 llm-tools-demo/
 ├── config.yaml              # configuración única: modelo, dtype, nº preguntas, n, temperatura, semilla
 ├── requirements.txt         # dependencias directas para Python 3.12
-├── common.py                # utilidades compartidas: leer config, elegir dtype, extraer respuesta
+├── common.py                # utilidades compartidas: leer la configuración y extraer respuestas
 ├── 00_check_env.py          # Módulo 0
 ├── 01_hub_and_data.py       # Módulo 1
 ├── 02a_transformers_basic.py # Módulo 2a: ejemplo básico (3 prompts fijos)
@@ -108,7 +108,7 @@ llm-tools-demo/
 
 | Módulo | Archivo | Qué hace | Estado |
 | --- | --- | --- | --- |
-| 0. Entorno | `00_check_env.py` | GPUs, VRAM libre, `dtype` y versiones | entorno listo; script en curso |
+| 0. Entorno | `00_check_env.py` | GPUs, VRAM libre, `dtype` y versiones | implementado |
 | 1. Hub y datos | `01_hub_and_data.py` | Modelo en caché, GSM8K y prompts con chat template | pendiente |
 | 2a. transformers básico | `02a_transformers_basic.py` | 3 prompts fijos con chat template | pendiente |
 | 2b. Inferencia con transformers | `02b_transformers_infer.py` | 1 respuesta por pregunta de GSM8K y tokens/s | pendiente |

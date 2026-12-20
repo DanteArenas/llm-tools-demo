@@ -1,7 +1,7 @@
 # Configuración única de la demo. La leen todos los módulos con common.load_config().
 
 model: Qwen/Qwen2.5-1.5B-Instruct   # fallback: Qwen/Qwen2.5-0.5B-Instruct
-dtype: auto                         # auto | float16 | bfloat16 | float32
+dtype: float16                      # RTX 2060. Opciones: float16, bfloat16, float32
 
 # Datos y muestreo
 num_questions: 10
