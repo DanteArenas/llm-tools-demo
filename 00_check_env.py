@@ -43,13 +43,6 @@ def main() -> None:
     if dtype == "bfloat16" and not bf16:
         print("La GPU 0 no admite bfloat16 nativo. Usa float16 en config.yaml.")
 
-    # vLLM calcula su presupuesto sobre la memoria total, no sobre la libre.
-    free, total = torch.cuda.mem_get_info(0)
-    fraction = cfg["vllm"]["gpu_memory_utilization"]
-    print(f"VRAM solicitada por vLLM: {fraction:.0%} de la GPU 0")
-    if fraction * total > free:
-        print("Falta VRAM libre. Reduce gpu_memory_utilization en config.yaml.")
-
 
 if __name__ == "__main__":
     main()

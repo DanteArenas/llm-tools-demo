@@ -112,7 +112,7 @@ llm-tools-demo/
 | 1. Hub y datos | `01_hub_and_data.py` | Modelo en caché, GSM8K y prompts con chat template | pendiente |
 | 2a. transformers básico | `02a_transformers_basic.py` | 3 prompts fijos con chat template | pendiente |
 | 2b. Inferencia con transformers | `02b_transformers_infer.py` | 1 respuesta por pregunta de GSM8K y tokens/s | pendiente |
-| 3a. vLLM básico | `03a_vllm_basic.py` | los mismos 3 prompts que 2a, ahora con vLLM | pendiente |
+| 3a. vLLM básico | `03a_vllm_basic.py` | Comprobar la VRAM y generar con los mismos 3 prompts que 2a | VRAM implementada, generación pendiente |
 | 3b. Inferencia con vLLM | `03b_vllm_infer.py` | 5 respuestas por pregunta de GSM8K y tokens/s | pendiente |
 | 4. Guardar y analizar | `04_save_outputs.py` | Parquet + metadatos; accuracy y maj@k | pendiente |
 | 5. LM Eval Harness | `05_lm_eval.sh`, `tasks/` | gsm8k con backends hf y vllm; maj@k | pendiente |
