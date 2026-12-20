@@ -14,8 +14,9 @@ El plan completo (bloques de la demo, mapa de herramientas, módulos) está en
 - Linux con GPU NVIDIA. En Windows, usar **WSL2 (Ubuntu)**: vLLM no corre en Windows nativo.
 - **Driver NVIDIA instalado en Windows**, no dentro de WSL. WSL usa el driver de Windows;
   `nvidia-smi` dentro de WSL debe mostrar la GPU.
-- ~10 GB de disco para el entorno (`.venv/`) y unos GB más para la caché de modelos de Hugging Face.
-- Python no hace falta instalarlo: uv descarga Python 3.12.
+- ~10 GB de disco para el entorno (`.venv/`) y espacio adicional para los archivos temporales,
+  la caché de pip y los modelos de Hugging Face.
+- Python 3.12 con el módulo `venv` y soporte para instalar `pip`.
 
 Probado en: RTX 2060 6 GB (Turing, CC 7.5), WSL2 con Ubuntu 26.04, driver 591.74.
 
@@ -35,36 +36,35 @@ y reiniciar WSL desde PowerShell con `wsl --shutdown`.
 ## Instalación
 
 ```bash
-# 1. Instalar uv (gestor de entornos y paquetes)
-curl -LsSf https://astral.sh/uv/install.sh | sh
-source $HOME/.local/bin/env
-
-# 2. Clonar y crear el entorno con las versiones exactas de uv.lock
 git clone https://github.com/DanteArenas/llm-tools-demo.git
 cd llm-tools-demo
-uv sync
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
 ```
 
-`uv sync` descarga Python 3.12 (fijado en `.python-version`) y crea `.venv/` con lo que dice
-`uv.lock`. La primera vez tarda varios minutos (~9 GB, sobre todo torch y CUDA).
+La primera instalación puede tardar varios minutos por el tamaño de PyTorch y CUDA.
+Si `/tmp` tiene poco espacio, usa el disco del proyecto para las descargas temporales.
+En el paso de instalación, ejecuta `TMPDIR="$PWD/.venv" python -m pip install -r requirements.txt`.
 
-Comprobar que torch ve la GPU:
+En cada terminal nueva, desde la raíz del proyecto, activa el entorno antes de ejecutar los scripts.
 
 ```bash
-uv run python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+source .venv/bin/activate
+python -c "import torch; print(torch.cuda.is_available())"
+python 00_check_env.py
 ```
 
-Los scripts se ejecutan con `uv run`, sin activar el entorno a mano:
-
-```bash
-uv run 00_check_env.py
-```
+La consulta de PyTorch debería imprimir `True` si detecta la GPU. Para salir del entorno usa `deactivate`.
 
 ## Entorno y versiones
 
-Las dependencias directas están fijadas en [pyproject.toml](pyproject.toml); `uv.lock` fija
-todas las demás. **vLLM manda**: cada versión de vLLM exige una versión exacta de torch y un rango
-de transformers, así que para actualizar se cambia vLLM primero y luego `uv lock && uv sync`.
+[requirements.txt](requirements.txt) fija las versiones de las dependencias directas.
+Al instalar, pip resuelve las versiones de las dependencias transitivas, que pueden variar
+entre instalaciones. Al actualizar vLLM, revisa también las versiones compatibles de
+torch y transformers. Después vuelve a instalar con `python -m pip install -r requirements.txt`
+y comprueba el entorno con `python -m pip check`.
 
 | Paquete | Versión | Nota |
 | --- | --- | --- |
@@ -89,9 +89,7 @@ de transformers, así que para actualizar se cambia vLLM primero y luego `uv loc
 ```
 llm-tools-demo/
 ├── config.yaml              # configuración única: modelo, dtype, nº preguntas, n, temperatura, semilla
-├── pyproject.toml           # dependencias directas fijadas
-├── uv.lock                  # versiones exactas resueltas (se versiona)
-├── .python-version          # Python 3.12 (lo crea `uv python pin`)
+├── requirements.txt         # dependencias directas para Python 3.12
 ├── common.py                # utilidades compartidas: leer config, elegir dtype, extraer respuesta
 ├── 00_check_env.py          # Módulo 0
 ├── 01_hub_and_data.py       # Módulo 1

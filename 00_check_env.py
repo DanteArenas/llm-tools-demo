@@ -3,7 +3,7 @@
 Imprime versiones, GPUs (compute capability, VRAM total y libre), el dtype elegido y si el
 gpu_memory_utilization de config.yaml cabe en la VRAM libre. Avisa si no hay GPU.
 
-Uso: uv run 00_check_env.py
+Uso: python 00_check_env.py
 """
 import os
 import platform

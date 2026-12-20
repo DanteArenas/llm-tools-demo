@@ -15,7 +15,7 @@ Queda fuera del alcance: el simulador de Self-Consistency, Blend-ASC y los otros
 ### Entorno de desarrollo y modelo
 
 - **Máquina local:** RTX 2060 (6 GB, arquitectura Turing, compute capability 7.5) con Windows. vLLM no corre en Windows, así que todo se ejecuta dentro de **WSL2 (Ubuntu)**, lo que además se parece a un servidor Linux.
-- **Python y entorno:** el Python del sistema (3.14 en Ubuntu 26.04) no se usa, porque es probable que vLLM aún no lo soporte. uv instala y fija **Python 3.12** (`uv python pin 3.12`), y las dependencias quedan en `pyproject.toml` + `uv.lock`. vLLM fija una versión exacta de torch, así que se elige primero vLLM, se verifica que esa versión soporte GPUs Turing en float16 y se deja que torch se derive de ella.
+- **Python y entorno:** usamos Python 3.12 con `venv` y `pip`. Las versiones directas se fijan en `requirements.txt`. vLLM fija una versión exacta de torch, así que se elige primero vLLM, se verifica que esa versión soporte GPUs Turing en float16 y se deja que torch se derive de ella.
 - **Modelo:** `Qwen/Qwen2.5-1.5B-Instruct` (~3 GB en float16, sin acceso restringido, misma familia que los modelos Qwen del paper). Si falta memoria, `Qwen/Qwen2.5-0.5B-Instruct`. En otra máquina se cambia solo el nombre del modelo en `config.yaml`.
 - **Precisión:** Turing no soporta bfloat16, así que se usa float16. El código elige el `dtype` según la GPU detectada.
 - **Memoria de GPU:** Windows ya ocupa ~1,2 GB de los 6 GB, así que quedan ~4,9 GB libres. En vLLM se limita `max_model_len` (~2048), se usa `gpu_memory_utilization` ≈ 0.70 (con 0.85 vLLM no arranca) y se activa `enforce_eager=True` para no reservar memoria extra en CUDA graphs. El script del Módulo 0 sugiere este valor a partir de la VRAM libre.
@@ -51,7 +51,7 @@ flowchart LR
    - Mostrar: el diagrama de arriba y el escenario del paper (100 respuestas por pregunta, guardadas y luego analizadas con distintos presupuestos).
 2. **Reconocer la máquina (2 min)**
    - Mensaje: antes de correr nada, conviene saber qué hay; en una máquina compartida, además, no pisar el trabajo de otros.
-   - Herramientas: `nvidia-smi` para ver GPUs y uso; PyTorch (`torch.cuda.device_count()`, `get_device_capability()`, `mem_get_info()`) para detectar GPUs, VRAM libre y elegir el `dtype`; uv para el entorno con versiones fijadas.
+   - Herramientas: `nvidia-smi` para ver GPUs y uso; PyTorch (`torch.cuda.device_count()`, `get_device_capability()`, `mem_get_info()`) para detectar GPUs, VRAM libre y elegir el `dtype`; venv y pip para crear el entorno e instalar las dependencias.
    - Mención: `nvitop`, `CUDA_VISIBLE_DEVICES` y tmux como buenas prácticas en un servidor compartido (en WSL, `nvitop` no ve los procesos por GPU).
 3. **Modelos y datos desde Hugging Face (2 min)**
    - Mensaje: el Hub es la fuente común de modelos y datasets, y su caché evita descargar dos veces.
@@ -90,7 +90,7 @@ La regla práctica: transformers para explorar, vLLM para generar en volumen, gu
 | --- | --- | --- | --- | --- | --- |
 | `nvidia-smi` | Máquina | Ver GPUs, VRAM y uso | Siempre antes de lanzar algo | Solo observa, no reserva recursos | Sí |
 | `nvitop`, tmux, `CUDA_VISIBLE_DEVICES` | Servidor | Monitorear procesos, mantenerlos vivos y elegir GPUs | En un servidor compartido (depende de cómo funcione) | `nvitop` no ve procesos en WSL; un gestor de colas puede reemplazarlos | Mención |
-| uv | Máquina | Entorno con Python y versiones fijadas (`uv.lock`) | Siempre | La versión de torch (y su CUDA) la dicta vLLM | Sí |
+| venv y pip | Máquina | Entorno virtual con dependencias directas fijadas en `requirements.txt` | Siempre | La versión de torch (y su CUDA) la dicta vLLM | Sí |
 | PyTorch | Base | Tensores en GPU; base de transformers y vLLM | Detectar GPUs y elegir `dtype` | Rara vez se usa directo para generar | Sí |
 | `huggingface_hub` | Modelos y datos | Login, descarga y caché de modelos | Siempre | Modelos restringidos requieren token y licencia | Sí |
 | `datasets` | Modelos y datos | Cargar y transformar benchmarks | Cualquier dataset del Hub o local | Columnas y splits cambian entre datasets | Sí |
@@ -109,7 +109,7 @@ Son 6 módulos cortos que cubren los bloques 2 a 7 de la demo, más uno opcional
 
 | # | Módulo | Qué construyes | Concepto que aprendes | Archivo | Validación |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Entorno | Entorno en WSL2 con uv, Python 3.12 y versiones fijadas (`pyproject.toml`, `uv.lock`); `config.yaml` inicial; detección de GPUs, VRAM libre y capacidad de cómputo con PyTorch | Entornos reproducibles, elegir `dtype` según la GPU, cuánta VRAM queda realmente libre | `00_check_env.py`, `pyproject.toml`, `config.yaml` | Imprime GPUs, VRAM total y libre, `dtype` elegido, `gpu_memory_utilization` sugerido y versiones, o avisa si no hay GPU |
+| 0 | Entorno | Entorno en WSL2 con Python 3.12, venv y pip (`requirements.txt`); `config.yaml` inicial; detección de GPUs, VRAM libre y capacidad de cómputo con PyTorch | Entornos reproducibles, elegir `dtype` según la GPU, cuánta VRAM queda realmente libre | `00_check_env.py`, `requirements.txt`, `config.yaml` | Imprime GPUs, VRAM total y libre, `dtype` elegido, `gpu_memory_utilization` sugerido y versiones, o avisa si no hay GPU |
 | 1 | Hub y datos | Login, descarga del modelo a la caché, carga de GSM8K y prompts con chat template | Caché del Hub, chat templates, respuesta gold tras `####` | `01_hub_and_data.py` | 10 prompts con su respuesta gold |
 | 2 | Inferencia con transformers | (a) ejemplo básico con 3 prompts fijos y `pipeline`; (b) `generate()` sobre GSM8K | Chat template, tokenización y parámetros de generación | `02a_transformers_basic.py`, `02b_transformers_infer.py` | (a) 3 respuestas legibles; (b) 10 respuestas y tokens por segundo |
 | 3 | Inferencia con vLLM | (a) ejemplo básico con los mismos 3 prompts de 02a; (b) `LLM` con `SamplingParams(n=5, seed=...)` y límites de memoria para 6 GB (`max_model_len` ≈ 2048, `gpu_memory_utilization` ≈ 0.70, `enforce_eager=True`) | Generación en lote y muestreo múltiple | `03a_vllm_basic.py`, `03b_vllm_infer.py` | (a) las mismas 3 respuestas de 02a, ahora con vLLM; (b) 50 respuestas y comparación de tokens por segundo con el módulo 2 |
@@ -128,8 +128,7 @@ Un script por módulo, numerados en el orden de la demo, con salidas y configura
 ```
 llm-tools-demo/
 ├── config.yaml            # modelo, dtype, nº de preguntas, n, temperatura, semilla
-├── pyproject.toml         # dependencias fijadas con uv (Python 3.12)
-├── uv.lock                # versiones exactas resueltas; se versiona en git
+├── requirements.txt       # dependencias directas para Python 3.12
 ├── common.py              # utilidades compartidas: leer config, elegir dtype, extraer respuesta
 ├── 00_check_env.py
 ├── 01_hub_and_data.py
