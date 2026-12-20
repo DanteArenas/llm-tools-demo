@@ -6,6 +6,8 @@ Caso de estudio: *Optimal Self-Consistency for Efficient Reasoning with LLMs* (a
 PDF en este repo). Del paper se toma solo su patrón de trabajo: **generar una vez, guardar todo
 y analizar muchas veces**.
 
+Para seguir la presentación o recorrer el código paso a paso, abre el [guion de la demo](DEMO.md).
+
 El plan completo (bloques de la demo, mapa de herramientas, módulos) está en
 [demo_herramientas_llms.md](demo_herramientas_llms.md).
 
